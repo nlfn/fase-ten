@@ -307,15 +307,19 @@ export function createBot(level: BotLevel = 'expert', random: () => number = Mat
     const hand = me.hand
 
     const skipCard = hand.find((c) => c.kind === 'skip')
-    if (skipCard) {
-      return { type: 'discard', cardId: skipCard.id, skipTarget: chooseSkipTarget(state) }
+    const skipTarget = skipCard ? chooseSkipTarget(state) : undefined
+    // With the extra turn rule a Skip cannot be played when everyone else is already skipped, so it is held.
+    const heldSkip = state.skipExtraTurn === true && skipTarget === undefined && hand.some((c) => c.kind !== 'skip')
+    if (skipCard && !heldSkip) {
+      return { type: 'discard', cardId: skipCard.id, skipTarget }
     }
 
     // Keep Wilds unless there is nothing else to throw. The exception is a phase that cannot use Wilds at all:
     // until the player has laid down, a Wild there is only 25 points of dead weight.
     const wildsHelp = hasLaidDown(me) || openPhases(state, state.current).some((i) => allowsWilds(i, state.phaseSet))
     let candidates: Card[] = wildsHelp ? hand.filter((c) => c.kind !== 'wild') : hand.slice()
-    if (candidates.length === 0) candidates = hand.slice()
+    if (heldSkip) candidates = candidates.filter((c) => c.kind !== 'skip')
+    if (candidates.length === 0) candidates = hand.filter((c) => c.kind !== 'skip' || !heldSkip)
 
     // An opponent who has laid down can add cards to any group on the table.
     const others = state.players.filter((_, i) => i !== state.current)

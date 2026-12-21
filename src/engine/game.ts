@@ -103,6 +103,12 @@ export interface GameState {
   drew: boolean[] // who has taken a draw so far this round
   tiebreak: TieEntry[] | null // while a tiebreaker round is being played: the tied players and their phases. Everyone else sits out
   tieNext: TieEntry[] | null // set when a round ended with a tie that a human is part of: the next round is a tiebreaker
+  /**
+   * House rule. When true, playing a Skip also gives the player another turn right away, and a Skip
+   * cannot be played (it has to be held) when every other player is already losing a turn. Missing in
+   * games saved before the rule existed, which play with the normal rule.
+   */
+  skipExtraTurn?: boolean
 }
 
 export type Action =
@@ -144,6 +150,7 @@ export function createGame(
   seed: number = randomSeed(),
   mode: GameMode = 'classic',
   phaseSet: PhaseSet = 'classic',
+  options: { skipExtraTurn?: boolean } = {},
 ): GameState {
   if (setups.length < 2 || setups.length > 6) {
     throw new Error('Phase games need between 2 and 6 players')
@@ -181,6 +188,7 @@ export function createGame(
     tiebreak: null,
     tieNext: null,
   }
+  if (options.skipExtraTurn) state.skipExtraTurn = true
   if (mode === 'random') {
     // Each player gets their own order. It is never shown, only the phase they are on.
     for (const p of state.players) {
@@ -517,8 +525,12 @@ export function applyAction(state: GameState, action: Action): ActionResult {
         const seated = s.players.map((_, i) => i).filter((i) => !isSittingOut(s, i))
         const open = seated.filter((i) => i !== s.current && s.players[i].skipsPending === 0)
         if (open.length === 0) {
-          // Cannot happen in normal play (whoever moved just before is never skipped), but a damaged
-          // saved game should not leave the player stuck holding a Skip, so it is just discarded.
+          // Normally this cannot happen. With the extra turn rule it can: whoever has just been skipped
+          // is still waiting to lose their turn, so the Skip has to be held. The one way out is a hand
+          // of nothing but Skips, which could never go out otherwise; then it is just thrown away.
+          if (s.skipExtraTurn && player.hand.some((c) => c.kind !== 'skip')) {
+            return fail('Everyone else is already skipped, so you have to hold that Skip')
+          }
         } else if (seated.length === 2) {
           target = open[0]
         } else {
@@ -544,7 +556,10 @@ export function applyAction(state: GameState, action: Action): ActionResult {
         endRound(s, s.current)
         return succeed(s)
       }
-      beginTurn(s, (s.current + 1) % n)
+      // The extra turn rule: a played Skip hands the turn straight back. The skipped player still
+      // loses their next turn when it comes round to them.
+      if (target !== null && s.skipExtraTurn) beginTurn(s, s.current)
+      else beginTurn(s, (s.current + 1) % n)
       return succeed(s)
     }
   }

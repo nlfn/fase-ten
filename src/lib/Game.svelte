@@ -116,7 +116,7 @@
     if (game.status !== 'playing') return ''
     if (!myTurn) return `${cur.name} is playing`
     if (game.stage === 'draw') return 'Your turn. Draw from the deck or take the top discard.'
-    if (canPlaySkip) return 'Choose who loses a turn.'
+    if (canPlaySkip) return game.skipExtraTurn ? 'Choose who loses a turn. You get another turn.' : 'Choose who loses a turn.'
     if (me.laid === null) {
       return yousee
         ? 'Lay down any phase you have not completed when you can, then discard one card.'

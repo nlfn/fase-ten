@@ -21,6 +21,7 @@
     level: BotLevel
     mode: GameMode
     phaseSet: PhaseSet
+    skipExtraTurn: boolean
   }
 
   interface Props {
@@ -37,6 +38,7 @@
   let opponents = $state<1 | 2 | 3>(last.opponents ?? 1)
   let level = $state<BotLevel>(last.level ?? 'medium')
   let mode = $state<GameMode>(last.mode ?? 'classic')
+  let skipExtraTurn = $state(last.skipExtraTurn ?? false)
   let phaseKind = $state<'classic' | 'alternate' | 'single'>(last.single ? 'single' : last.phaseSet === 'alternate' ? 'alternate' : 'classic')
   const phaseSet = $derived<PhaseSet>(phaseKind === 'alternate' ? 'alternate' : 'classic')
   // A link such as ?phase=s3-r4 opens on that phase as a single round.
@@ -126,7 +128,7 @@
     event.preventDefault()
     const single = phaseKind === 'single'
     const trimmed = name.trim() || 'You'
-    saveSettings({ name: trimmed, opponents, level, mode, phaseSet, single, singlePhase })
+    saveSettings({ name: trimmed, opponents, level, mode, phaseSet, single, singlePhase, skipExtraTurn })
     onStart({
       name: trimmed,
       opponents,
@@ -134,6 +136,7 @@
       // A single round is a list of one phase, so the ordering makes no difference to it.
       mode: single ? 'classic' : mode,
       phaseSet: single ? `single:${singlePhase}` : phaseSet,
+      skipExtraTurn,
     })
   }
 </script>
@@ -244,6 +247,21 @@
           Medium players make mistakes now and then, add cards to the table one at a time without planning ahead, and only remember each player's last pickup and last two discards.
         {:else}
           Expert players grab useful discards, lay down quickly, hit every card they can, and remember every pickup and discard this round.
+        {/if}
+      </p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Skip cards</legend>
+      <div class="segment">
+        <label><input type="radio" name="skipRule" value={false} bind:group={skipExtraTurn} /><span>Normal</span></label>
+        <label><input type="radio" name="skipRule" value={true} bind:group={skipExtraTurn} /><span>Extra turn</span></label>
+      </div>
+      <p class="hint">
+        {#if skipExtraTurn}
+          Playing a Skip makes someone lose their next turn and gives you another turn right away. If every other player is already skipped, you have to hold the Skip.
+        {:else}
+          Playing a Skip makes someone lose their next turn. It counts as your discard.
         {/if}
       </p>
     </fieldset>

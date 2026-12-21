@@ -81,6 +81,8 @@ export interface Settings {
   single: boolean
   /** Phase code (see encodeGroups) for the single round. */
   singlePhase: string
+  /** House rule: playing a Skip also gives you another turn. */
+  skipExtraTurn: boolean
 }
 
 /** Checks a stored value field by field; anything missing or odd is left out. */
@@ -95,6 +97,7 @@ export function parseSettings(raw: unknown): Partial<Settings> {
   if (r.mode === 'classic' || r.mode === 'yousee' || r.mode === 'random' || r.mode === 'reverse') out.mode = r.mode
   if (r.phaseSet === 'classic' || r.phaseSet === 'alternate') out.phaseSet = r.phaseSet
   if (typeof r.single === 'boolean') out.single = r.single
+  if (typeof r.skipExtraTurn === 'boolean') out.skipExtraTurn = r.skipExtraTurn
   if (typeof r.singlePhase === 'string' && decodeGroups(r.singlePhase)) out.singlePhase = r.singlePhase
   return out
 }
