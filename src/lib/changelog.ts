@@ -13,6 +13,12 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: 28,
+    date: '2026-12-20',
+    title: 'New option: Skip gives you an extra turn',
+    body: 'On the welcome screen, under Skip cards, you can now pick Extra turn. Playing a Skip still makes someone lose their next turn, and now you also take another turn right away. If every other player is already losing a turn, you cannot play the Skip and have to hold it. The normal rule is still the default.',
+  },
+  {
     id: 27,
     date: '2026-11-15',
     title: 'Fixed: computer players fed you the color you were collecting',
